@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>A/B Test Reality Check</title>
+    <meta
+      name="description"
+      content="An A/B test calculator that reports intervals and tells you what your result actually means — and refuses to ever declare a trophy winner."
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%96%EF%B8%8F%3C/text%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="src/styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <h1>A/B Test Reality Check</h1>
+        <p class="tagline">
+          Interval-first A/B statistics. This tool reports what you can and
+          cannot conclude — it never crowns a winner.
+        </p>
+      </div>
+    </header>
+
+    <nav class="tabs wrap" role="tablist" aria-label="Calculators">
+      <button class="tab" role="tab" data-tab="analyze" aria-selected="true">
+        Analyze a test
+      </button>
+      <button class="tab" role="tab" data-tab="sensitivity" aria-selected="false">
+        Sensitivity / MDE
+      </button>
+      <button class="tab" role="tab" data-tab="samplesize" aria-selected="false">
+        Sample size
+      </button>
+      <button class="tab" role="tab" data-tab="revenue" aria-selected="false">
+        Revenue check
+      </button>
+    </nav>
+
+    <main class="wrap">
+      <!-- =================== ANALYZE =================== -->
+      <section class="panel" id="tab-analyze" role="tabpanel">
+        <h2>Analyze a finished test</h2>
+        <p class="lede">
+          Enter the numbers from a completed test. You'll get intervals, a
+          p-value, and a verdict phrased so nobody can misread it.
+        </p>
+
+        <div class="grid two">
+          <fieldset>
+            <legend>Control</legend>
+            <label>
+              Visitors
+              <input type="number" id="an_n1" min="0" step="1" inputmode="numeric" />
+            </label>
+            <label>
+              Conversions
+              <input type="number" id="an_x1" min="0" step="1" inputmode="numeric" />
+            </label>
+          </fieldset>
+          <fieldset>
+            <legend>Variant</legend>
+            <label>
+              Visitors
+              <input type="number" id="an_n2" min="0" step="1" inputmode="numeric" />
+            </label>
+            <label>
+              Conversions
+              <input type="number" id="an_x2" min="0" step="1" inputmode="numeric" />
+            </label>
+          </fieldset>
+        </div>
+
+        <details class="options">
+          <summary>Options &amp; dates</summary>
+          <div class="grid three">
+            <label>
+              Significance level α <span class="tip" data-tip="alpha"></span>
+              <input type="number" id="an_alpha" min="0.0001" max="0.5" step="0.01" value="0.05" />
+            </label>
+            <label>
+              Test type <span class="tip" data-tip="oneVsTwoSided"></span>
+              <select id="an_sided">
+                <option value="two" selected>Two-sided (honest default)</option>
+                <option value="one">One-sided</option>
+              </select>
+            </label>
+            <div></div>
+            <label>
+              Start date (optional)
+              <input type="date" id="an_start" />
+            </label>
+            <label>
+              End date (optional)
+              <input type="date" id="an_end" />
+            </label>
+          </div>
+        </details>
+
+        <div class="warnings" id="an_warnings" aria-live="polite"></div>
+        <div class="results" id="an_results" aria-live="polite"></div>
+      </section>
+
+      <!-- =================== SENSITIVITY =================== -->
+      <section class="panel hidden" id="tab-sensitivity" role="tabpanel">
+        <h2>Sensitivity / MDE <span class="badge">most important screen</span></h2>
+        <p class="lede">
+          Before you trust any result, ask what your traffic is even
+          <em>capable</em> of finding. These two numbers are different things,
+          and conflating them is the single most common mistake in testing.
+        </p>
+
+        <div class="grid two">
+          <label>
+            Baseline conversion rate <span class="tip" data-tip="baseline"></span>
+            <div class="suffixed">
+              <input type="number" id="se_baseline" min="0.01" max="99" step="0.1" />
+              <span>%</span>
+            </div>
+          </label>
+          <label>
+            Significance level α <span class="tip" data-tip="alpha"></span>
+            <input type="number" id="se_alpha" min="0.0001" max="0.5" step="0.01" value="0.05" />
+          </label>
+        </div>
+
+        <div class="segmented" role="radiogroup" aria-label="Traffic input mode">
+          <label><input type="radio" name="se_mode" value="n" checked /> I know visitors per variant</label>
+          <label><input type="radio" name="se_mode" value="traffic" /> I know daily traffic &amp; duration</label>
+        </div>
+
+        <div class="grid two" id="se_mode_n">
+          <label>
+            Visitors per variant <span class="tip" data-tip="sampleSize"></span>
+            <input type="number" id="se_n" min="1" step="1" inputmode="numeric" />
+          </label>
+        </div>
+
+        <div class="grid two hidden" id="se_mode_traffic">
+          <label>
+            Daily visitors (total, both arms)
+            <input type="number" id="se_daily" min="1" step="1" inputmode="numeric" />
+          </label>
+          <label>
+            Planned duration (days)
+            <input type="number" id="se_days" min="1" step="1" inputmode="numeric" />
+          </label>
+        </div>
+
+        <div class="results" id="se_results" aria-live="polite"></div>
+      </section>
+
+      <!-- =================== SAMPLE SIZE =================== -->
+      <section class="panel hidden" id="tab-samplesize" role="tabpanel">
+        <h2>Sample size &amp; duration</h2>
+        <p class="lede">
+          Run this <em>before</em> launching, to size the test and see how long
+          it needs to run.
+        </p>
+
+        <div class="grid three">
+          <label>
+            Baseline conversion rate <span class="tip" data-tip="baseline"></span>
+            <div class="suffixed">
+              <input type="number" id="ss_baseline" min="0.01" max="99" step="0.1" />
+              <span>%</span>
+            </div>
+          </label>
+          <label>
+            MDE (relative) <span class="tip" data-tip="mdeRelative"></span>
+            <div class="suffixed">
+              <input type="number" id="ss_mde" min="0.1" max="500" step="1" value="10" />
+              <span>%</span>
+            </div>
+          </label>
+          <label>
+            Power <span class="tip" data-tip="power"></span>
+            <div class="suffixed">
+              <input type="number" id="ss_power" min="50" max="99" step="1" value="80" />
+              <span>%</span>
+            </div>
+          </label>
+          <label>
+            Significance level α <span class="tip" data-tip="alpha"></span>
+            <input type="number" id="ss_alpha" min="0.0001" max="0.5" step="0.01" value="0.05" />
+          </label>
+          <label>
+            Daily visitors (total)
+            <input type="number" id="ss_daily" min="1" step="1" inputmode="numeric" />
+          </label>
+          <label>
+            Number of variants
+            <input type="number" id="ss_variants" min="2" max="2" step="1" value="2" />
+          </label>
+          <label>
+            Traffic allocation into test <span class="tip" data-tip="sampleSize"></span>
+            <div class="suffixed">
+              <input type="number" id="ss_alloc" min="1" max="100" step="1" value="100" />
+              <span>%</span>
+            </div>
+          </label>
+        </div>
+
+        <div class="warnings" id="ss_warnings" aria-live="polite"></div>
+        <div class="results" id="ss_results" aria-live="polite"></div>
+      </section>
+
+      <!-- =================== REVENUE =================== -->
+      <section class="panel hidden" id="tab-revenue" role="tabpanel">
+        <h2>Revenue / RPV sanity check <span class="badge">the novel one</span></h2>
+        <p class="lede">
+          Translate a revenue difference into the number of extra purchases it
+          actually represents — usually a much smaller, much more sobering
+          number.
+        </p>
+
+        <div class="callout danger" id="rv_warning">
+          <strong>⚠️ Revenue-per-visitor is the easiest metric to fool yourself with.</strong>
+          <p>
+            RPV is heavy-tailed — mostly zeros, punctuated by a few large
+            purchases — so a handful of transactions can swing it dramatically.
+          </p>
+          <p>
+            This check tests the <em>transaction count</em>, which ignores the
+            variance in order value. That makes it <strong>generous</strong>: a
+            proper RPV test adds order-value variance on top, so the real
+            p-value is worse than what's shown here. If the number below is not
+            convincing, the true result is less convincing still.
+          </p>
+          <p>
+            Also check: is your conversion window long enough? At 2–3 days,
+            visitors are fully counted but their purchases aren't — which
+            systematically distorts RPV.
+          </p>
+        </div>
+
+        <div class="grid two">
+          <fieldset>
+            <legend>Control</legend>
+            <label>Visitors
+              <input type="number" id="rv_n1" min="0" step="1" inputmode="numeric" /></label>
+            <label>Total revenue
+              <input type="number" id="rv_rev1" min="0" step="0.01" inputmode="decimal" /></label>
+            <label class="txn-only hidden">Transactions <span class="tip" data-tip="transactions"></span>
+              <input type="number" id="rv_txn1" min="0" step="1" inputmode="numeric" /></label>
+          </fieldset>
+          <fieldset>
+            <legend>Variant</legend>
+            <label>Visitors
+              <input type="number" id="rv_n2" min="0" step="1" inputmode="numeric" /></label>
+            <label>Total revenue
+              <input type="number" id="rv_rev2" min="0" step="0.01" inputmode="decimal" /></label>
+            <label class="txn-only hidden">Transactions <span class="tip" data-tip="transactions"></span>
+              <input type="number" id="rv_txn2" min="0" step="1" inputmode="numeric" /></label>
+          </fieldset>
+        </div>
+
+        <div class="segmented" role="radiogroup" aria-label="Transaction input mode">
+          <label><input type="radio" name="rv_mode" value="aov" checked /> I'll give average order value</label>
+          <label><input type="radio" name="rv_mode" value="txn" /> I have transaction counts</label>
+        </div>
+
+        <div class="grid three" id="rv_aov_row">
+          <label>
+            Average order value <span class="tip" data-tip="aov"></span>
+            <input type="number" id="rv_aov" min="0.01" step="0.01" inputmode="decimal" />
+          </label>
+          <label>
+            Currency
+            <select id="rv_currency">
+              <option value="EUR" selected>EUR €</option>
+              <option value="USD">USD $</option>
+              <option value="GBP">GBP £</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="warnings" id="rv_warnings" aria-live="polite"></div>
+        <div class="results" id="rv_results" aria-live="polite"></div>
+      </section>
+    </main>
+
+    <div class="share-bar wrap">
+      <button id="shareBtn" class="btn-secondary">🔗 Copy shareable link</button>
+      <span id="shareMsg" class="share-msg" aria-live="polite"></span>
+    </div>
+
+    <footer class="site-footer wrap">
+      <p>
+        No accounts, no tracking, no saved history — your inputs live entirely
+        in the URL. Everything is computed in your browser and works offline.
+      </p>
+      <p class="fine">
+        v1 scope: two arms, frequentist, fixed-horizon. Not yet included
+        (v2 candidates): sequential / always-valid p-values, Bayesian mode,
+        multi-variant tests. These are omitted on purpose — done badly they
+        invite the exact mistakes this tool exists to prevent.
+      </p>
+    </footer>
+
+    <!-- Tooltip popover host -->
+    <div id="tipPopover" class="tip-popover hidden" role="tooltip"></div>
+
+    <script type="module" src="src/app.js"></script>
+  </body>
+</html>
